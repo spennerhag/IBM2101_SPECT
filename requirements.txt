@@ -1,0 +1,11 @@
+# Versiones con las que se generaron los resultados del informe.
+# En Colab, numpy/scipy/pandas/matplotlib vienen preinstalados: main.ipynb NO los reinstala (evita reiniciar
+# la sesión) y registra en results/versiones.txt las versiones que realmente usó.
+# Para una instalación local: pip install -r requirements.txt
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+matplotlib==3.11.2
+# Parte clínica (se instalarán desde main.ipynb con estas versiones):
+# pytomography==3.4.0
+# pydicom==<fijar con la versión que resuelva Colab en la primera ejecución>
