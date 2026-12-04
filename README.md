@@ -10,10 +10,12 @@ Martín Arenas, Sofía Flores, Sebastián Pennerhag, Sebastián Vargas.
 La cuantificación en SPECT requiere corregir la atenuación con un mapa de coeficientes µ a la energía de emisión,
 que se obtiene de una CT medida a ≈ 70 keV. Comparamos tres conversiones HU → µ (escalamiento simple respecto del
 agua, extrapolación logarítmica en energía y bilineal) para Lu-177 (208 keV), con dos líneas base (sin corrección y
-Chang). (A) Medimos el error de µ de cada conversión contra NIST; (B) en una simulación 2D (transformada de Radon
-atenuada + ruido Poisson, reconstrucción OSEM propia) medimos cuánto de ese error llega a la actividad
-reconstruida, con µ real como referencia; y (C, en desarrollo) aplicamos las conversiones a la CT de pacientes reales
-(Lu-177 DOTATATE) con reconstrucción en PyTomography, usando como referencia el µ-map del fabricante.
+Chang). (A) Medimos el error de µ de cada conversión contra NIST, incluidos tejidos que no intervienen en la
+calibración, contraste yodado y la sensibilidad a la energía efectiva de la CT; (B) en una simulación 2D (transformada
+de Radon atenuada + ruido Poisson, reconstrucción OSEM propia) medimos cuánto de ese error llega a la actividad
+reconstruida, con µ real como referencia; y (C) aplicamos las conversiones a la CT de 2 pacientes reales
+(Lu-177 DOTATATE, 4 tiempos cada uno) con reconstrucción en PyTomography, medimos la actividad en las VOIs oficiales
+contra el µ-map del fabricante y evaluamos el efecto de desalinear la CT y el SPECT.
 
 ## 2. Cómo ejecutar
 
@@ -22,9 +24,9 @@ reconstruida, con µ real como referencia; y (C, en desarrollo) aplicamos las co
 
 | | |
 |---|---|
-| Entorno | Colab gratuito, **CPU** para las Partes A y B. La parte clínica (C) necesitará **GPU T4** (*Entorno de ejecución → Cambiar tipo de entorno → T4 GPU*); este README se actualizará cuando se agregue. |
-| Tiempo estimado | ≈ 3 min (descarga de datos 1–2 min; verificaciones ≈ 10 s; Partes A y B ≈ 10 s). |
-| Disco | ≈ 500 MB (zips + DICOM extraídos del paciente 4). |
+| Entorno | Colab gratuito con **GPU T4** (*Entorno de ejecución → Cambiar tipo de entorno → T4 GPU*). Las Partes A y B corren en CPU; la Parte C (56 reconstrucciones 3D) necesita la GPU para terminar en un tiempo razonable. |
+| Tiempo estimado | Descarga ≈ 3–5 min; verificaciones y Partes A–B ≈ 1 min; Parte C ≈ 1,5 h en CPU de 2 núcleos (medido), bastante menos con GPU. |
+| Disco | ≈ 1,2 GB (zips + DICOM extraídos de los pacientes 4 y 6 + caché de reconstrucciones). |
 | Modelos entrenados | No aplica: el proyecto no entrena modelos (no hay variable `ENTRENAR`). |
 
 Pruebas (local): `pip install -r requirements.txt pytest && pytest` (≈ 10 s, sin red).
@@ -46,7 +48,10 @@ IBM2101_SPECT/
 │   ├── simulacion.py          Parte B completa: datos Poisson → reconstrucciones → métricas
 │   ├── metricas.py            Sesgo, Δ vs µ real y NRMSE por VOI; tablas media ± DE
 │   ├── verificaciones.py      V1–V7: verificaciones del código reportadas en el informe
-│   └── figuras.py             Figuras de las Partes A y B (guardan en results/)
+│   ├── figuras.py             Figuras de las Partes A y B (guardan en results/)
+│   ├── validacion_tejidos.py  Parte A (ampliación): tejidos ICRU-44 independientes, contraste yodado, energía efectiva
+│   ├── clinico.py             Parte C: lectura, alineación CT–SPECT, OSEM/Chang en PyTomography, VOIs, desalineación
+│   └── figuras_c.py           Figuras de la ampliación de la Parte A y de la Parte C
 ├── tests/
 │   ├── test_datos.py          Descarga/verificación/extracción con zips sintéticos (sin red)
 │   ├── test_verificaciones.py V1–V7 deben pasar
@@ -97,7 +102,12 @@ repository.*
 | `simulacion.experimento_parte_B` | Experimento completo de la Parte B |
 | `metricas.tabla_metricas`, `tabla_media_de` | Métricas por VOI |
 | `verificaciones.v1…v7`, `todas` | Verificaciones del código |
-| `datos.descargar`, `extraer`, `indexar`, `preparar_datos` | Descarga verificada e índice de los DICOM |
+| `datos.descargar`, `extraer`, `indexar`, `preparar_datos` | Descarga verificada e índice de los DICOM (incluidas las máscaras de VOIs) |
+| `validacion_tejidos.tabla_validacion`, `sensibilidad_energia` | Error de las conversiones en tejidos independientes, con contraste yodado y con otra energía efectiva |
+| `clinico.preparar`, `remuestrear`, `mu_fabricante`, `mapas_mu` | Lectura de proyecciones/CT, scatter TEW, recorte axial, alineación CT→SPECT con las afines DICOM, µ-maps |
+| `clinico.osem`, `chang`, `reconstruir`, `desalinear` | Configuración de la reconstrucción en PyTomography, Chang con PyTomography, desalineación controlada |
+| `clinico.vois`, `tabla_vois`, `tabla_mu_por_tejido`, `tabla_desalineacion` | VOIs en la grilla SPECT y métricas de la Parte C |
+| `figuras_c.*` | Figuras de la ampliación de A y de la Parte C |
 | `figuras.*` | Figuras del informe |
 
 **Paquetes públicos**
@@ -107,31 +117,41 @@ repository.*
 | numpy, scipy (`ndimage.map_coordinates`, `sparse`, `binary_erosion`) | Álgebra, interpolación bilineal en el proyector, matrices ralas, VOIs |
 | pandas | Tablas de resultados |
 | matplotlib | Figuras |
-| PyTomography 3.4.0, pydicom (parte clínica, en desarrollo) | Lectura DICOM, conversión HU→µ en 3D, OSEM con PSF y scatter |
+| PyTomography 3.4.0, pydicom (Parte C) | Lectura de proyecciones DICOM, estimación de scatter TEW, proyector SPECT con atenuación y PSF, OSEM, probabilidad media de no atenuación (Chang); tablas NIST de tejidos ICRU-44 (Parte A ampliada) |
+| xraydb | µ/ρ del yodo (base de Elam et al.) para el contraste |
 
 No se adaptó código de terceros. Los coeficientes µ/ρ provienen de las tablas NIST *X-Ray Mass Attenuation
 Coefficients* (Hubbell y Seltzer).
 
 ## 6. Correspondencia con el informe
 
-Numeración provisional: ajustar al PDF final.
-
 | Informe | Sección de `main.ipynb` | Archivo en `results/` |
 |---|---|---|
-| Tabla 1 | 4 · Parte A · Tabla 1 | `tabla1_nist.csv` |
-| Figura 1 | 4 · Parte A · Figura 1 | `A_conversiones_HU_mu.png` |
-| Tabla 2 | 4 · Parte A · Tabla 2 | `tabla2_error_mu.csv` |
-| Figura 2 | 4 · Parte B · Figura 2 | `B_fantoma_y_mu_maps.png` |
-| Figura 3 | 4 · Parte B · Figura 3 | `B_sinograma.png` |
-| Figura 4 | 4 · Parte B · Figura 4 | `B_reconstrucciones.png` |
-| Figura 5 | 4 · Parte B · Figura 5 | `B_perfiles.png` |
-| Tabla 3 | 4 · Parte B · Tabla 3 | `tabla3_sesgo_vs_verdad.csv` |
-| Tabla 4 | 4 · Parte B · Tabla 4 | `tabla4_delta_vs_mu_real.csv` |
-| Figura 6 | 4 · Parte B · Figura 6 | `B_resumen_lesiones.png` |
-| Verificaciones (§2.1.5b) | 3 · Verificaciones | `verificaciones.csv` |
+| Tabla 1 (filas «Referencia») | 4 · Parte A · Tabla 1 | `tabla2_error_mu.csv` |
+| Tabla 1 (filas «Independientes» y «Contraste») y Figura 1 | 4 · Parte A · Validación | `tabla5_validacion_tejidos.csv`, `A_sensibilidad_energia_CT.csv`, `A_validacion_tejidos.png` |
+| Figura 2 | 4 · Parte B · Figura 2 | `B_reconstrucciones.png` |
+| Tabla 2 | 4 · Parte B · Tabla 2 | `tabla4_delta_vs_mu_real.csv` |
+| Figura 3 y Tabla 3 | 4 · Parte C · Tabla 3 y Figura 3 | `C_reconstrucciones.png`, `tabla6_vois_vs_fabricante.csv`, `C_actividad_vois.csv` |
+| Figura 4 | 4 · Parte C · Figura 4 | `C_desalineacion.png`, `C_desalineacion.csv` |
+| Texto de la Parte C (µ por tejido) | 4 · Parte C · Figura complementaria (mapas µ) | `C_mu_por_tejido.csv` |
+| Verificaciones V1–V7 (Sec. 3) | 3 · Verificaciones | `verificaciones.csv` |
+
+Figuras y tablas complementarias (no están en el informe por el límite de páginas): `tabla1_nist.csv`,
+`A_conversiones_HU_mu.png`, `B_fantoma_y_mu_maps.png`, `B_sinograma.png`, `B_perfiles.png`, `tabla3_sesgo_vs_verdad.csv`,
+`B_resumen_lesiones.png`, `C_mu_maps.png`, `C_vois.png`.
 
 ## 7. Supuestos declarados
 
 Cada supuesto está marcado `[SUPUESTO]` en el código: CT monoenergética a 70 keV; pulmón ICRU-44 con 0,26 g/cm³;
 hueso trabecular = 30 % cortical; quiebre de la bilineal en HU = 0; `b` de la logarítmica interpolado linealmente en
-HU; simulación 2D sin PSF ni scatter; fantoma geométrico; Chang con µ del agua y contorno tomado de la CT.
+HU; simulación 2D sin PSF ni scatter; fantoma geométrico; Chang con µ del agua y contorno tomado de la CT; µ/ρ del yodo
+de Elam et al.; proyecciones *Reformatted* = 256×256 sumadas 2×2; escala del µ-map del fabricante detectada como
+potencia de 10 (el header anonimizado no la trae); referencia clínica = µ-map del fabricante (no es una verdad física).
+
+## 8. Uso de herramientas de IA
+
+[Completar por el grupo.] La Parte C, la ampliación de la Parte A (`validacion_tejidos.py`) y los cambios a
+`datos.py` para extraer las máscaras se desarrollaron con ayuda de Claude (Anthropic): búsqueda de los datos,
+propuesta y primera versión del código, que el grupo revisó, ejecutó y validó (alineación de la CT contra el µ-map del
+fabricante, conteo de vóxeles de las VOIs contra una lectura independiente, proyecciones *Reformatted* contra las
+256×256 sumadas 2×2).

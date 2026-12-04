@@ -25,6 +25,7 @@ from .proyector import matriz_sistema, proyectar
 from .reconstruccion import factor_chang, osem
 
 
+# Formato común de cada verificación: qué se midió, cuánto dio, cuánto se tolera y si pasa.
 def _fila(id_, descripcion, valor, tolerancia, pasa, unidad=''):
     return dict(id=id_, verificacion=descripcion, valor=valor, tolerancia=tolerancia, unidad=unidad, pasa=bool(pasa))
 
@@ -32,6 +33,8 @@ def _fila(id_, descripcion, valor, tolerancia, pasa, unidad=''):
 def v1_matriz_vs_proyeccion(escena=None):
     e = escena or construir_escena(cv.E_SPECT)
     f_g = a_grilla_gruesa(e['f_fino'])
+    # Dos caminos independientes para el mismo modelo físico: multiplicar por la matriz H_µ
+    # versus proyectar directamente. Si el código está bien, deben dar lo mismo (hasta redondeo).
     H = matriz_sistema(e['mu_real'], PIX, N)
     directa = proyectar(f_g, e['mu_real'], PIX)
     err = np.abs(H @ f_g.ravel() - directa.ravel()).max() / directa.max()
@@ -40,6 +43,7 @@ def v1_matriz_vs_proyeccion(escena=None):
 
 def v2_log_b_unico_igual_escalamiento():
     HU = np.linspace(-1000, 3000, 401)
+    # Si el exponente b es el del agua para todo vóxel, la logarítmica se reduce algebraicamente al escalamiento.
     err = np.abs(cv.conv_logaritmica(HU, cv.E_SPECT, b_unico=True) - cv.conv_escalamiento(HU, cv.E_SPECT)).max()
     return _fila('V2', 'Logarítmica con b único = escalamiento (máx. dif.)', err, 1e-12, err < 1e-12, 'cm⁻¹')
 
@@ -48,6 +52,8 @@ def v3_anclajes():
     E = cv.E_SPECT
     agua, hueso = cv.mu_nist('agua', E), cv.mu_nist('hueso cortical', E)
     HU_h = cv.HU_de(cv.mu_nist('hueso cortical', cv.E_CT))
+    # Por construcción, cada conversión debe dar exactamente el µ del agua en HU = 0 y (bilineal y
+    # logarítmica) el del hueso cortical en su HU: son sus puntos de calibración.
     errs = [abs(cv.conv_escalamiento(np.array(0.0), E) / agua - 1),
             abs(cv.conv_bilineal(np.array(0.0), E) / agua - 1), abs(cv.conv_bilineal(np.array(HU_h), E) / hueso - 1),
             abs(cv.conv_logaritmica(np.array(0.0), E) / agua - 1), abs(cv.conv_logaritmica(np.array(HU_h), E) / hueso - 1)]
@@ -56,6 +62,8 @@ def v3_anclajes():
 
 
 def chang_analitico(r, R, mu, n=3600):
+    # Distancia ℓ(r, θ) desde un punto a radio r hasta el borde de un disco de radio R, en la dirección θ
+    # (geometría de la cuerda); el factor de Chang exacto es el promedio de exp(−µ ℓ) sobre θ.
     th = np.linspace(0, 2 * np.pi, n, endpoint=False)
     ell = -r * np.cos(th) + np.sqrt(R ** 2 - (r * np.sin(th)) ** 2)
     return np.exp(-mu * ell).mean()
@@ -65,6 +73,8 @@ def v4_chang_disco(R=10.0, mu0=None, radios=(0, 2, 4, 6, 8, 9), tol_pct=1.0):
     mu0 = cv.mu_nist('agua', cv.E_SPECT) if mu0 is None else mu0
     c = (np.arange(N) - (N - 1) / 2) * PIX
     X, Y = np.meshgrid(c, c)
+    # Factor de Chang calculado con nuestro código sobre un disco de agua, comparado con la fórmula analítica
+    # en varios radios (centro → borde).
     cf = factor_chang(X ** 2 + Y ** 2 <= R ** 2, mu0, PIX)
     i0 = np.argmin(np.abs(c))
     errs = []
@@ -80,6 +90,7 @@ def _disco_prueba():
     X, Y = np.meshgrid(c, c)
     disco = X ** 2 + Y ** 2 <= 10 ** 2
     f = np.where(disco, 1.0, 0)
+    # Objeto de prueba: disco uniforme con una zona "caliente" 4 veces más activa, dentro de un medio que atenúa.
     f[(X - 3) ** 2 + Y ** 2 < 4] = 4
     H = matriz_sistema(np.where(disco, cv.mu_nist('agua', cv.E_SPECT), 0), PIX, N)
     return X, Y, f, H
@@ -87,6 +98,8 @@ def _disco_prueba():
 
 def v5_mlem_conserva_cuentas():
     _, _, f, H = _disco_prueba()
+    # Datos perfectos (sin ruido) generados con la misma matriz: MLEM debe conservar el total de cuentas
+    # después de cada iteración (propiedad matemática del algoritmo EM).
     g = H @ f.ravel()
     r = osem(H, g, n_iter=1, n_sub=1)
     err = abs((H @ r.ravel()).sum() / g.sum() - 1)
@@ -95,6 +108,7 @@ def v5_mlem_conserva_cuentas():
 
 def v6_osem_recupera_disco(n_iter=50, tol_pct=1.0):
     X, Y, f, H = _disco_prueba()
+    # Con datos consistentes y suficientes iteraciones, OSEM debe recuperar la actividad de cada zona.
     r = osem(H, H @ f.ravel(), n_iter=n_iter, n_sub=6)
     zonas = {'caliente': (X - 3) ** 2 + Y ** 2 < 1, 'fondo': (X + 5) ** 2 + Y ** 2 < 4}
     err = max(abs(100 * (r[z].mean() / f[z].mean() - 1)) for z in zonas.values())
@@ -105,6 +119,8 @@ def v6_osem_recupera_disco(n_iter=50, tol_pct=1.0):
 def v7_mu_real_recupera_fantoma(escena=None, n_iter=15, tol_pct=1.0):
     from .simulacion import preparar_reconstruccion, simular_datos
     e = escena or construir_escena(cv.E_SPECT)
+    # Prueba del pipeline completo de la Parte B sin ruido y con el µ verdadero: el único error que debería
+    # quedar es el de discretización (grilla fina vs gruesa).
     sim = simular_datos(e, n_real=0)
     H = preparar_reconstruccion(e)['H']['µ real']
     r = osem(H, sim['g_ideal'], n_iter, 6)

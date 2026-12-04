@@ -100,6 +100,8 @@ FILTROS = {
     "mu_f3d":   r"/ProjectionsMuMaps/scan\d+/C\d+S\d+D\d+-mu-map-F3D[^/]*/[^/]+\.dcm$",
     "ct":       r"/SPECT_Cts/scan\d+/ct/[^/]+\.dcm$",
     "rtstruct": r"/VOI/Scan\d+/RTstructs/(Lesions|Organs)/[^/]+\.dcm$",
+    # Parte C: máscaras binarias de las VOIs (un .dcm por corte, una carpeta por órgano o lesión).
+    "mask":     r"/VOI/Scan\d+/Masks/(Lesions|Organs)/[^/]+/[^/]+\.dcm$",
 }
 
 _PATRON_CODIGO = re.compile(r"(C(\d+)S(\d+)D(\d+))-")
@@ -115,6 +117,8 @@ def directorio_datos() -> Path:
 # Descarga y verificación
 # ----------------------------------------------------------------------------------------------
 def _sumas(ruta: Path, bloque: int = 1 << 20) -> dict:
+    # Calcula SHA1 y MD5 leyendo el archivo por bloques de 1 MB (no carga cientos de MB en memoria).
+    # Una suma de verificación es una "huella": si cambia un solo byte, cambia la suma.
     h = {"sha1": hashlib.sha1(), "md5": hashlib.md5()}
     with open(ruta, "rb") as f:
         while chunk := f.read(bloque):
@@ -128,6 +132,7 @@ def archivo_valido(ruta: Path, info: dict) -> tuple[bool, str]:
     ruta = Path(ruta)
     if not ruta.exists():
         return False, "no existe"
+    # Primero el tamaño (rápido); solo si coincide se calcula la suma (lento).
     tam = ruta.stat().st_size
     if tam != info["bytes"]:
         return False, f"tamaño {tam} B, se esperaban {info['bytes']} B"
@@ -139,6 +144,8 @@ def archivo_valido(ruta: Path, info: dict) -> tuple[bool, str]:
 
 
 def _bajar(url: str, destino: Path, tam_esperado: int, timeout: float = 60.0, verbose: bool = True):
+    # Se descarga a un archivo temporal .part y solo al terminar se renombra: si la descarga se corta,
+    # nunca queda un zip a medias con el nombre definitivo.
     req = urllib.request.Request(url, headers={"User-Agent": "IBM2101-PUC/1.0 (python urllib)"})
     tmp = destino.with_suffix(destino.suffix + ".part")
     t0, leido, siguiente = time.time(), 0, 0.1
@@ -172,6 +179,8 @@ def descargar(fuente: str, nombre: str, carpeta: Path | None = None, reintentos:
         return destino
 
     errores = []
+    # Se prueba cada espejo (Deep Blue, Zenodo, release de GitHub) con varios intentos;
+    # se devuelve el primer archivo que pase la verificación.
     for url, _, _ in info["espejos"]:
         for intento in range(1, reintentos + 1):
             try:
@@ -208,6 +217,8 @@ def extraer(zip_path: Path, destino: Path, tipos: list[str], verbose: bool = Tru
     zipfile verifica el CRC32 de cada miembro al leerlo, así que un miembro corrupto lanza BadZipFile.
     Los miembros ya extraídos con el tamaño correcto no se reescriben.
     """
+    # Solo se extraen los archivos que hacen falta (según expresiones regulares sobre la ruta dentro del zip):
+    # los zips traen muchas series que el proyecto no usa.
     patrones = [re.compile(FILTROS[t]) for t in tipos]
     salida = []
     with zipfile.ZipFile(zip_path) as z:
@@ -231,6 +242,7 @@ def extraer(zip_path: Path, destino: Path, tipos: list[str], verbose: bool = Tru
 # Indexación
 # ----------------------------------------------------------------------------------------------
 def _tipo_de(ruta: str) -> str | None:
+    # Clasifica un archivo según el primer patrón de FILTROS que calce con su ruta.
     for t, p in FILTROS.items():
         if re.search(p, "/" + ruta.replace(os.sep, "/")):
             return t
@@ -248,6 +260,7 @@ def indexar(raiz: Path, pacientes) -> dict:
     for pac in pacientes:
         clave = f"Paciente_{pac}"
         base = raiz / f"patient_{pac}"
+        # Recorre todos los DICOM extraídos y los ordena en un diccionario por paciente y por número de scan.
         for ruta in sorted(base.rglob("*.dcm")):
             rel = "/" + ruta.relative_to(raiz).as_posix()
             tipo = _tipo_de(rel)
@@ -259,7 +272,7 @@ def indexar(raiz: Path, pacientes) -> dict:
             m = _PATRON_CODIGO.search(rel)
             if m:
                 e.update(codigo=m.group(1), ciclo=int(m.group(2)), dia=int(m.group(4)))
-            if tipo in ("ct", "rtstruct"):
+            if tipo in ("ct", "rtstruct", "mask"):
                 e.setdefault(tipo, []).append(str(ruta))
             else:
                 if tipo in e:
@@ -269,22 +282,26 @@ def indexar(raiz: Path, pacientes) -> dict:
 
 
 def preparar_datos(pacientes=("4", "6"), ct: bool = True, voi: bool = False, proj_256: bool = True,
-                   raiz: Path | None = None, verbose: bool = True) -> dict:
+                   mascaras: bool = False, raiz: Path | None = None, verbose: bool = True) -> dict:
     """Descarga, verifica, extrae e indexa todo lo necesario. Es idempotente (usa caché en disco).
 
     proj_256 se extrae solo para leer del header la hora de adquisición (horas post-inyección),
     igual que el notebook clínico original; no se usa para reconstruir.
+    mascaras=True extrae además las máscaras binarias de las VOIs (Parte C).
     """
     raiz = Path(raiz or directorio_datos())
+    # Plan de trabajo: qué tipos de archivo extraer de cada uno de los tres conjuntos de datos.
     tipos_proy = ["proj_128", "mu_f3d"] + (["proj_256"] if proj_256 else [])
-    plan = [("proyecciones", tipos_proy)] + ([("ct", ["ct"])] if ct else []) + ([("voi", ["rtstruct"])] if voi else [])
+    tipos_voi = ["rtstruct"] + (["mask"] if mascaras else [])
+    plan = [("proyecciones", tipos_proy)] + ([("ct", ["ct"])] if ct else []) + ([("voi", tipos_voi)] if voi else [])
     t0 = time.time()
     for fuente, tipos in plan:
         for pac in pacientes:
             z = descargar(fuente, f"patient_{pac}.zip", raiz / "zips" / fuente, verbose=verbose)
             extraer(z, raiz / "extraido", tipos, verbose=verbose)
+    # Al final se verifica que cada paciente tenga sus 4 scans con todos los tipos pedidos.
     archivos = indexar(raiz / "extraido", pacientes)
-    _validar_indice(archivos, pacientes, tipos_proy + (["ct"] if ct else []) + (["rtstruct"] if voi else []))
+    _validar_indice(archivos, pacientes, tipos_proy + (["ct"] if ct else []) + (tipos_voi if voi else []))
     if verbose:
         print(f"Datos listos en {raiz} ({time.time() - t0:.0f} s).")
     return archivos

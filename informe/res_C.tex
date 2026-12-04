@@ -1,0 +1,35 @@
+\subsection{Parte C: pacientes reales}
+Reconstruimos las 8 adquisiciones con las seis variantes. En el $\mu$ de cada clase de tejido, las conversiones se comportan como en la Parte A. En hueso (HU$>300$), y en promedio sobre las 8 adquisiciones, superan al mapa del fabricante en \CmuEsc{} (escalamiento), \CmuLog{} (logarítmica) y \CmuBil{} (bilineal). En tejido blando las tres coinciden y quedan \CmuSoft{} sobre el fabricante, una diferencia que viene de cómo el equipo calibra y suaviza su propio mapa.
+
+La Fig.~\ref{fig:Crec} muestra que, sin corrección, además de tener $\sim$5 veces menos cuentas, la imagen está distorsionada: lo superficial queda relativamente realzado (se ve la piel, y la cara posterior de los riñones queda más intensa) y lo profundo, más frío. Chang corrige la mayor parte. A simple vista, la reconstrucción con la bilineal no se distingue de la del fabricante.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{C_reconstrucciones.png}
+\caption{Paciente 4, tiempo 1: corte axial a la altura de los riñones (arriba; la línea punteada marca el corte coronal) y corte coronal (abajo). Sin corrección se muestra con su propia escala.}
+\label{fig:Crec}
+\end{figure}
+
+La Tabla~\ref{tab:C} cuantifica la actividad en las VOIs oficiales (hígado, riñones, bazo y 6 lesiones). Sin corrección, la actividad queda \CnoAC{} por debajo. Chang se acerca en órganos grandes, pero su error crece en lesiones pequeñas y llega a \CchangMax{}. \textbf{Las tres conversiones quedan a menos de \CconvMax{} de la referencia en todas las VOIs}, aunque difieren hasta en un 25\,\% en el $\mu$ del hueso. La logarítmica es la más cercana al fabricante (\ClogRange), la bilineal subestima levemente (\CbilRange) y el escalamiento sobreestima (\CescRange). Es el mismo orden de la Parte A en tejido blando y el mismo mecanismo de la Parte B: el error en hueso casi no llega a la actividad de los órganos abdominales.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Pacientes reales: diferencia de actividad en las VOIs respecto de la reconstrucción con el mapa $\mu$ del fabricante [\%]. Media y [mínimo; máximo] sobre 2 pacientes y 4 tiempos; $n$ es el número de pares VOI--adquisición.}
+\label{tab:C}
+\begin{tabular}{lccccc}
+\toprule
+VOI ($n$) & Sin corr. & Chang & Escalamiento & Logarítmica & Bilineal\\
+\midrule
+\tabinput{tab_C.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Desalineación entre CT y SPECT.} Desplazamos la CT respecto del SPECT antes de convertirla (bilineal) y repetimos la reconstrucción del primer tiempo de cada paciente: $\pm5$, $\pm10$ y $\pm15$~mm en dirección cráneo-caudal, el rango típico del movimiento del diafragma, y $\pm10$~mm antero-posterior (Fig.~\ref{fig:Cdes}). \Cdes
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{C_desalineacion.png}
+\caption{Cambio de actividad en cada VOI al desplazar la CT respecto del SPECT (bilineal, primer tiempo de cada paciente). Color: tipo de VOI; línea continua, paciente 4; discontinua, paciente 6.}
+\label{fig:Cdes}
+\end{figure}
