@@ -3,4 +3,8 @@ numpy==2.5.3
 scipy==1.18.1
 pandas==3.0.5
 matplotlib==3.11.2
+pydicom==3.0.2
 pytomography==3.4.0
+xraydb==4.6.2
+torch==2.15.0+cu132
+GPU: ninguna (CPU)
