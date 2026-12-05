@@ -1,0 +1,126 @@
+zaidi2003:
+  type: article
+  title: Determination of the attenuation map in emission tomography
+  author: ["Zaidi, H.", "Hasegawa, B."]
+  date: 2003
+  page-range: 291-315
+  url: https://jnm.snmjournals.org/content/44/2/291
+  parent:
+    type: periodical
+    title: Journal of Nuclear Medicine
+    volume: 44
+    issue: 2
+  note: "Rol: Motivación y formulación del problema."
+
+chang1978:
+  type: article
+  title: A method for attenuation correction in radionuclide computed tomography
+  author: "Chang, L.-T."
+  date: 1978
+  page-range: 638-643
+  serial-number:
+    doi: 10.1109/TNS.1978.4329385
+  parent:
+    type: periodical
+    title: IEEE Transactions on Nuclear Science
+    volume: 25
+    issue: 1
+  note: "Rol: Línea base."
+
+kinahan1998:
+  type: article
+  title: Attenuation correction for a combined 3D PET/CT scanner
+  author: ["Kinahan, P. E.", "Townsend, D. W.", "Beyer, T.", "Sashin, D."]
+  date: 1998
+  page-range: 2046-2053
+  serial-number:
+    doi: 10.1118/1.598392
+  parent:
+    type: periodical
+    title: Medical Physics
+    volume: 25
+    issue: 10
+  note: "Rol: Solución (conversión CT → μ)."
+
+brown2008:
+  type: article
+  title: Investigation of the relationship between linear attenuation coefficients and CT Hounsfield units using radionuclides for SPECT
+  author: ["Brown, S.", "Bailey, D. L.", "Willowson, K.", "Baldock, C."]
+  date: 2008
+  page-range: 1206-1212
+  serial-number:
+    doi: https://doi.org/10.1016/j.apradiso.2008.01.002
+  parent:
+    type: periodical
+    title: Applied Radiation and Isotopes
+    volume: 66
+    issue: 9
+  note: "Rol: Solución (conversión HU → μ en SPECT)."
+
+polson2025:
+  type: article
+  title: "PyTomography: A python library for medical image reconstruction"
+  # El original dice "et al."; completar con la lista completa de autores
+  author: ["Polson, L. A.", "Fedrigo, R.", "Li, C."]
+  date: 2025
+  serial-number:
+    doi: 10.1016/j.softx.2024.102020
+  parent:
+    type: periodical
+    title: SoftwareX
+  note: "Rol: Software."
+
+dewaraja2021:
+  type: misc
+  title: "Lu-177 DOTATATE Anonymized Patient Datasets: Lu-177 SPECT Projection Data and CT-based Attenuation Coefficient Maps"
+  author: ["Dewaraja, Y. K.", "Van, B. J."]
+  date: 2021
+  publisher: Deep Blue Data
+  serial-number:
+    doi: 10.7302/ctcw-6s13
+  note: "Rol: Datos."
+  
+lacroix1994:
+  type: article
+  title: "Investigation of the use of X-ray CT images for attenuation compensation in SPECT"
+  author: ["LaCroix, K. J.", "Tsui, B. M. W.", "Hasegawa, B. H.", "Brown, J. K."]
+  date: 1994-12
+  publisher: IEEE Transactions on Nuclear Science
+  volume: 41
+  issue: 6
+  page-range: 2793-2799
+  serial-number:
+    doi: 10.1109/23.340649
+
+beyer2011:
+  type: article
+  title: "The future of hybrid imaging Part 1: hybrid imaging technologies and SPECT/CT"
+  author: ["Beyer, T.", "Freudenberg, L. S.", "Townsend, D. W.", "Czernin, J."]
+  date: 2011-01-29
+  publisher: Insights into Imaging
+  volume: 2
+  issue: 2
+  page-range: 161-169
+  serial-number:
+    doi: 10.1007/s13244-010-0063-2
+
+patton2008:
+  type: article
+  title: "SPECT/CT physical principles and attenuation correction"
+  author: ["Patton, J. A.", "Turkington, T. G."]
+  date: 2008-03
+  publisher: Journal of Nuclear Medicine Technology
+  volume: 36
+  issue: 1
+  page-range: 1-10
+  serial-number:
+    doi: 10.2967/jnmt.107.046839
+
+hubbell2004:
+  type: misc
+  title: "Tables of X-Ray Mass Attenuation Coefficients and Mass Energy-Absorption Coefficients (version 1.4), NIST Standard Reference Database 126"
+  author: ["Hubbell, J. H.", "Seltzer, S. M."]
+  date: 2004-07
+  publisher: National Institute of Standards and Technology
+  serial-number:
+    doi: 10.18434/T4D01F

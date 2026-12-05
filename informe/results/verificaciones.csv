@@ -1,0 +1,8 @@
+id,verificacion,valor,tolerancia,unidad,pasa,detalle
+V1,Matriz H_µ vs proyección directa (máx. dif. relativa),7.705195584883589e-16,1e-12,,True,
+V2,Logarítmica con b único = escalamiento (máx. dif.),1.1102230246251565e-16,1e-12,cm⁻¹,True,
+V3,Conversiones exactas en agua y hueso cortical (máx. error relativo),1.1102230246251565e-16,1e-12,,True,
+V4,"Factor de Chang vs analítico, disco R=10 cm (máx. |error|)",0.5263268229447782,1.0,%,True,
+V5,MLEM conserva las cuentas: |Σ Hf / Σ g − 1|,0.0,1e-10,,True,
+V6,OSEM 50×6 sin ruido recupera medias de un disco atenuante (máx. |error|),0.19929332830739277,1.0,%,True,
+V7,µ real sin ruido recupera hígado y tejido blando del fantoma (máx. |sesgo|),0.1710345350686593,1.0,%,True,"Lesión hepática: +2.52 %, Lesión ósea: +6.75 %, Hígado (fondo): +0.03 %, Tejido blando: +0.17 %"
