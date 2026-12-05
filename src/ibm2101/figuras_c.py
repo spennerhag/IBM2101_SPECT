@@ -66,26 +66,27 @@ def fig_mu_maps(d, k, carpeta=None):
 
 
 def fig_reconstrucciones(d, k, cx, carpeta=None, pct=99.5):
+    """Corte axial (por los riñones) y coronal de 4 métodos, con UNA sola escala de intensidades."""
     keys = ["Sin corrección", "Chang", "Bilineal", "Fabricante"]
     cu = d["cuerpo"].astype(bool)
     # Recorte al contorno del cuerpo (para no mostrar la camilla ni el aire).
     xs, ys = np.where(cu.any(axis=(1, 2)))[0], np.where(cu.any(axis=(0, 2)))[0]
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    # Escala común (percentil 99,5 del fabricante) para Chang, bilineal y fabricante; "sin corrección" usa
-    # la suya porque tiene ~5 veces menos cuentas y se vería negra.
+    # Escala común para los 4 paneles (percentil 99,5 de la referencia), como exige la pauta para comparar
+    # imágenes: así se ve directamente que "sin corrección" tiene ~5 veces menos cuentas que las corregidas.
     vmax = np.percentile(d["rec_Fabricante"][cu], pct)
     fig, ax = plt.subplots(2, 4, figsize=(15, 6.2), gridspec_kw={"height_ratios": [1, .9]})
     for j, key in enumerate(keys):
         img = d[f"rec_{key}"]
-        v = vmax if key != "Sin corrección" else np.percentile(img[cu], pct)
-        ax[0, j].imshow(img[x0:x1, y0:y1, k].T, cmap="magma", vmin=0, vmax=v)
+        im = ax[0, j].imshow(img[x0:x1, y0:y1, k].T, cmap="magma", vmin=0, vmax=vmax)
         # Línea punteada: dónde se toma el corte coronal (fila inferior).
         ax[0, j].axhline(cx - y0, color="w", lw=.4, ls=":")
-        ax[0, j].set_title(key + (" (escala propia)" if key == "Sin corrección" else ""))
-        ax[1, j].imshow(img[x0:x1, cx, :].T, cmap="magma", vmin=0, vmax=v, origin="lower", aspect="auto")
+        ax[0, j].set_title(key)
+        ax[1, j].imshow(img[x0:x1, cx, :].T, cmap="magma", vmin=0, vmax=vmax, origin="lower", aspect="auto")
     for a in ax.ravel():
         a.axis("off")
     fig.tight_layout()
+    fig.colorbar(im, ax=ax, fraction=0.015, pad=0.01, label="cuentas / vóxel (misma escala en todos los paneles)")
     return _guardar(fig, "C_reconstrucciones.png", carpeta)
 
 

@@ -46,9 +46,12 @@ _GH = "https://github.com/spennerhag/IBM2101_SPECT/releases/download/datos-v1/"
 
 # Para cada zip: tamaño exacto en bytes y una lista de espejos (URL, algoritmo, suma esperada).
 # Se prueban en orden. Deep Blue (fuente original) responde 403 a las descargas desde Google Colab
-# (comprobado el 2-dic-2026; desde un navegador funciona), por eso para la CT y las VOIs se usa
-# primero Zenodo, que tiene el mismo DOI y los mismos bytes, y para las proyecciones (sin copia en
-# Zenodo) el release del repositorio.
+# (comprobado el 2-dic-2026; desde un navegador funciona). Por eso:
+#   * proyecciones (sin copia en Zenodo): Deep Blue y luego el release del repositorio;
+#   * CT y VOIs: primero el release del repositorio (ct_patient_N.zip, voi_patient_N.zip; es el más rápido
+#     desde Colab), luego Zenodo (mismo DOI, mismos bytes) y por último Deep Blue.
+# Si un asset del release todavía no está subido, GitHub responde 404 y descargar() pasa al siguiente
+# espejo sin reintentar, así que el orden no rompe nada.
 FUENTES = {
     "proyecciones": {
         "titulo": "Lu-177 SPECT Projection Data and CT-based Attenuation Coefficient Maps",
@@ -69,9 +72,11 @@ FUENTES = {
         "pagina": "https://deepblue.lib.umich.edu/data/concern/data_sets/dn39x173n",
         "archivos": {
             "patient_4.zip": dict(bytes=149_678_853, espejos=[
+                (_GH + "ct_patient_4.zip", "sha1", "769003db497751fd6154cc1c830ba347a1deab38"),
                 (_ZEN + "17271433/files/patient_4.zip?download=1", "md5", "d66f14c26ad249ff192df5a01d66fc79"),
                 (_DB + "tb09j589z", "sha1", "769003db497751fd6154cc1c830ba347a1deab38")]),
             "patient_6.zip": dict(bytes=134_063_639, espejos=[
+                (_GH + "ct_patient_6.zip", "sha1", "62e108e79ff675a7fad8e05d7d90508747556ab2"),
                 (_ZEN + "17271433/files/patient_6.zip?download=1", "md5", "895b7a8123c03bc6189a2c749baf55b1"),
                 (_DB + "5x21tf68v", "sha1", "62e108e79ff675a7fad8e05d7d90508747556ab2")]),
         },
@@ -82,9 +87,11 @@ FUENTES = {
         "pagina": "https://deepblue.lib.umich.edu/data/concern/data_sets/4t64gn408",
         "archivos": {
             "patient_4.zip": dict(bytes=11_193_743, espejos=[
+                (_GH + "voi_patient_4.zip", "sha1", "f60bc5cf77d208ec624be2596f755f1fbd19e953"),
                 (_ZEN + "17680432/files/patient_4.zip?download=1", "md5", "1dd4c69f42a553dd5e2096fa6603d4e9"),
                 (_DB + "cr56n1249", "sha1", "f60bc5cf77d208ec624be2596f755f1fbd19e953")]),
             "patient_6.zip": dict(bytes=11_492_892, espejos=[
+                (_GH + "voi_patient_6.zip", "sha1", "e9f2e381baba35b9a46f292860ee7992d2f60954"),
                 (_ZEN + "17680432/files/patient_6.zip?download=1", "md5", "192414655c9dccd45200ff8757425c65"),
                 (_DB + "9g54xh92t", "sha1", "e9f2e381baba35b9a46f292860ee7992d2f60954")]),
         },
