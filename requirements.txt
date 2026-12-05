@@ -8,5 +8,5 @@ pandas==3.0.5
 matplotlib==3.11.2
 # Parte A ampliada y Parte C (main.ipynb los instala si faltan; no vienen en Colab):
 pytomography==3.4.0
-pydicom
-xraydb
+pydicom==3.0.2
+xraydb==4.6.2

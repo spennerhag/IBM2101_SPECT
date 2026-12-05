@@ -51,12 +51,17 @@ IBM2101_SPECT/
 │   ├── figuras.py             Figuras de las Partes A y B (guardan en results/)
 │   ├── validacion_tejidos.py  Parte A (ampliación): tejidos ICRU-44 independientes, contraste yodado, energía efectiva
 │   ├── clinico.py             Parte C: lectura, alineación CT–SPECT, OSEM/Chang en PyTomography, VOIs, desalineación
-│   └── figuras_c.py           Figuras de la ampliación de la Parte A y de la Parte C
+│   ├── figuras_c.py           Figuras de la ampliación de la Parte A y de la Parte C
+│   └── resumen.py             Todos los números del informe, calculados desde los CSV de results/
 ├── tests/
 │   ├── test_datos.py          Descarga/verificación/extracción con zips sintéticos (sin red)
 │   ├── test_verificaciones.py V1–V7 deben pasar
-│   └── test_regresion_avance.py  Tablas A y B iguales a las del notebook de avance
-└── results/                   Figuras y tablas que genera main.ipynb (se regeneran en cada ejecución)
+│   ├── test_regresion_avance.py  Tablas A y B iguales a las del notebook de avance
+│   └── test_parte_a_ampliada.py  Tabla de validación con tejidos independientes y filtro de máscaras
+├── informe/                   Fuente LaTeX del informe (el PDF final se entrega en Canvas)
+├── .gitignore                 Excluye data/ y results/cache_clinico/ (datos y caché pesados)
+└── results/                   Figuras y tablas que genera main.ipynb (se regeneran en cada ejecución);
+                               results/cache_clinico/ guarda las reconstrucciones de la Parte C (no se sube)
 ```
 
 ## 4. Datos
@@ -76,7 +81,10 @@ archivos necesarios. Las URLs y sumas están en `src/ibm2101/datos.py` (`FUENTES
 
 **Nota de reproducibilidad.** Deep Blue responde HTTP 403 a las descargas hechas desde Google Colab (comprobado el
 2-dic-2026; desde un navegador funciona). Por eso cada zip tiene espejos con los mismos bytes:
-- CT y VOIs: Zenodo (registros 17271433 y 17680432, mismos DOI).
+- CT y VOIs: primero el release [`datos-v1`](https://github.com/spennerhag/IBM2101_SPECT/releases/tag/datos-v1)
+  (`ct_patient_N.zip`, `voi_patient_N.zip`, verificados con la SHA1 de Deep Blue) y luego Zenodo (registros
+  17271433 y 17680432, mismos DOI). Si el asset del release no está subido, GitHub responde 404 y el notebook
+  pasa a Zenodo sin reintentar.
 - Proyecciones (sin copia en Zenodo): release [`datos-v1`](https://github.com/spennerhag/IBM2101_SPECT/releases/tag/datos-v1)
   de este repositorio, con los zips originales sin modificar (redistribución permitida por CC BY-NC 4.0, con
   atribución y sin fines comerciales). Se verifican con la **misma SHA1 que publica Deep Blue**.
@@ -108,6 +116,7 @@ repository.*
 | `clinico.osem`, `chang`, `reconstruir`, `desalinear` | Configuración de la reconstrucción en PyTomography, Chang con PyTomography, desalineación controlada |
 | `clinico.vois`, `tabla_vois`, `tabla_mu_por_tejido`, `tabla_desalineacion` | VOIs en la grilla SPECT y métricas de la Parte C |
 | `figuras_c.*` | Figuras de la ampliación de A y de la Parte C |
+| `resumen.generar` | Resumen en Markdown de todos los números del informe (`results/numeros_informe.md`) |
 | `figuras.*` | Figuras del informe |
 
 **Paquetes públicos**
@@ -135,6 +144,7 @@ Coefficients* (Hubbell y Seltzer).
 | Figura 4 | 4 · Parte C · Figura 4 | `C_desalineacion.png`, `C_desalineacion.csv` |
 | Texto de la Parte C (µ por tejido) | 4 · Parte C · Figura complementaria (mapas µ) | `C_mu_por_tejido.csv` |
 | Verificaciones V1–V7 (Sec. 3) | 3 · Verificaciones | `verificaciones.csv` |
+| Todas las cifras del texto y de las tablas | 5 · Resumen · Números del informe | `numeros_informe.md` |
 
 Figuras y tablas complementarias (no están en el informe por el límite de páginas): `tabla1_nist.csv`,
 `A_conversiones_HU_mu.png`, `B_fantoma_y_mu_maps.png`, `B_sinograma.png`, `B_perfiles.png`, `tabla3_sesgo_vs_verdad.csv`,
