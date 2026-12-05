@@ -119,7 +119,43 @@ def test_manifiesto_publico_consistente():
             assert len(urls) >= 2
             for url, alg, suma in info["espejos"]:
                 assert url.startswith("https://") and len(suma) == {"sha1": 40, "md5": 32}[alg]
-    # La copia del release debe verificarse con la misma SHA1 que publica Deep Blue
-    for info in datos.FUENTES["proyecciones"]["archivos"].values():
-        sumas = {s for _, a, s in info["espejos"] if a == "sha1"}
-        assert len(sumas) == 1
+    # Todas las copias SHA1 (Deep Blue y release del repositorio) deben verificarse con la MISMA suma
+    # que publica Deep Blue: el release es el zip original sin modificar.
+    for d in datos.FUENTES.values():
+        for info in d["archivos"].values():
+            sumas = {s for _, a, s in info["espejos"] if a == "sha1"}
+            assert len(sumas) == 1
+
+
+def test_release_primero_para_ct_y_voi():
+    """Para la CT y las VOIs el primer espejo es el release datos-v1 (rápido desde Colab), con el nombre
+    <fuente>_patient_N.zip; si el asset no existe, el 404 pasa al siguiente espejo sin reintentar."""
+    for fuente in ("ct", "voi"):
+        for nombre, info in datos.FUENTES[fuente]["archivos"].items():
+            url, alg, suma = info["espejos"][0]
+            assert url == datos._GH + f"{fuente}_{nombre}" and alg == "sha1"
+            sha1_db = [s for u, a, s in info["espejos"] if u.startswith(datos._DB)]
+            assert sha1_db == [suma]
+
+
+def test_404_del_release_pasa_a_zenodo(tmp_path, monkeypatch):
+    import urllib.error
+    fuentes = _fuentes_locales(tmp_path)
+    info = fuentes["ct"]["archivos"]["patient_4.zip"]
+    bueno = info["espejos"][0]
+    info["espejos"] = [(datos._GH + "ct_patient_4.zip", bueno[1], bueno[2]), bueno]
+    monkeypatch.setattr(datos, "FUENTES", fuentes)
+    monkeypatch.setattr(datos.time, "sleep", lambda s: None)
+    llamadas = []
+    original = datos._bajar
+
+    def falso(url, destino, tam, **kw):
+        llamadas.append(url)
+        if url.startswith(datos._GH):
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        return original(url, destino, tam, **kw)
+
+    monkeypatch.setattr(datos, "_bajar", falso)
+    p = datos.descargar("ct", "patient_4.zip", tmp_path / "z", reintentos=3, verbose=False)
+    assert datos.archivo_valido(p, info)[0]
+    assert llamadas.count(datos._GH + "ct_patient_4.zip") == 1     # un 404 no se reintenta
